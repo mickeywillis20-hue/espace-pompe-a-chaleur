@@ -43,6 +43,7 @@ self.addEventListener('fetch', (event) => {
           const patched = text
             .split('renderDIagrams').join('renderDiagrams')
             .split("addEventListener('DOMContentLoaded', err)").join("addEventListener('DOMContentLoaded', init)")
+            .split("} else {\n    init();\n  }").join("} else {\n    try { init(); } catch (e) { console.error('INITERR', e && e.stack ? e.stack : e); }\n  }")
             .split('.natch(').join('.catch(');
           const patchedResponse = new Response(patched, {
             status: response.status,
