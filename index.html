@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b6cb0">
+  <meta name="description" content="Espace pompe à chaleur de Julu : calculer la PAC et suivre le guide de fabrication, dans un seul espace installable et hors ligne.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Espace PAC">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Espace pompe à chaleur</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ================= ACCUEIL ================= -->
+    <section class="view" id="view-accueil" aria-label="Accueil">
+      <header class="hero">
+        <p class="hero-badge">🏠 Outils de Julu</p>
+        <h1>Espace pompe à chaleur</h1>
+        <p class="subtitle">Calculer, puis fabriquer : vos deux applis PAC au même endroit.</p>
+      </header>
+
+      <nav class="home-cards" aria-label="Choisir une application">
+        <a class="home-card home-card-calc" href="#calculateur">
+          <span class="home-card-icon" aria-hidden="true">🧮</span>
+          <span class="home-card-body">
+            <span class="home-card-title">Calculer ma PAC</span>
+            <span class="home-card-text">Puissance conseillée, consommation, économies et projets enregistrés.</span>
+          </span>
+          <span class="home-card-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a class="home-card home-card-atelier" href="#atelier">
+          <span class="home-card-icon" aria-hidden="true">🔧</span>
+          <span class="home-card-body">
+            <span class="home-card-title">Atelier de fabrication</span>
+            <span class="home-card-text">Le guide pas à pas, le matériel à réunir et la liste à cocher.</span>
+          </span>
+          <span class="home-card-arrow" aria-hidden="true">→</span>
+        </a>
+      </nav>
+
+      <aside class="help-card" aria-label="Aide">
+        <h2>📲 Un seul icône sur le téléphone</h2>
+        <p>Ouvrez cette page dans Chrome, touchez le menu <strong>⋮</strong> en haut à droite, puis <strong>« Ajouter à l’écran d’accueil »</strong> et <strong>« Installer »</strong>. L’espace marche ensuite sans réseau.</p>
+        <p class="help-small">Vos projets du calculateur et vos cases cochées de l’atelier restent enregistrés dans le téléphone.</p>
+      </aside>
+    </section>
+
+    <!-- ================= CALCULATEUR ================= -->
+    <section class="view" id="view-calculateur" aria-label="Calculateur pompe à chaleur" hidden>
+      <div class="topbar">
+        <a class="back-btn" href="#accueil">← Accueil</a>
+        <span class="topbar-label">Calculateur</span>
+      </div>
+
+      <header class="header">
+        <h1>🧮 Calculateur pompe à chaleur</h1>
+        <p class="subtitle">Estimez la puissance idéale et les économies possibles.</p>
+      </header>
+
+      <form id="calc-form" novalidate>
+        <fieldset class="card">
+          <legend class="card-title">🏠 Votre logement</legend>
+
+          <label class="field">
+            <span>Nom du projet</span>
+            <input type="text" id="calc-nom" maxlength="60" placeholder="Ma maison" autocomplete="off">
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Surface à chauffer (m²)</span>
+              <input type="number" id="calc-surface" inputmode="decimal" min="10" max="600" step="1" value="100">
+            </label>
+            <label class="field">
+              <span>Hauteur sous plafond (m)</span>
+              <input type="number" id="calc-hauteur" inputmode="decimal" min="2" max="4" step="0.1" value="2.5">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Isolation du logement</span>
+            <select id="calc-isolation">
+              <option value="0.55">Très bonne (neuf ou rénovée)</option>
+              <option value="0.75" selected>Bonne (isolation récente)</option>
+              <option value="1">Moyenne (années 1980–2000)</option>
+              <option value="1.3">Faible (avant 1980)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Zone climatique</span>
+            <select id="calc-zone">
+              <option value="-9">H1a — Nord / Est (−9 °C)</option>
+              <option value="-7" selected>H1b — Nord / Est (−7 °C)</option>
+              <option value="-6">H1c — Nord / Est (−6 °C)</option>
+              <option value="-5">H2a — Centre (−5 °C)</option>
+              <option value="-4">H2b — Centre (−4 °C)</option>
+              <option value="-3">H2c — Centre (−3 °C)</option>
+              <option value="-1">H3 — Sud (−1 °C)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Température intérieure souhaitée (°C)</span>
+            <input type="number" id="calc-interieur" inputmode="decimal" min="15" max="24" step="0.5" value="19">
+          </label>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend class="card-title">🔥 Chauffage actuel</legend>
+
+          <label class="field">
+            <span>Énergie utilisée</span>
+            <select id="calc-energie">
+              <option value="gaz" selected>Gaz naturel</option>
+              <option value="fioul">Fioul</option>
+              <option value="elec">Électricité (radiateurs ou convecteurs)</option>
+              <option value="bois">Bois (poêle ou chaudière)</option>
+            </select>
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Prix de l’énergie (€/kWh)</span>
+              <input type="number" id="calc-prix-energie" inputmode="decimal" min="0" step="0.01" value="0.11">
+            </label>
+            <label class="field">
+              <span>Prix de l’électricité (€/kWh)</span>
+              <input type="number" id="calc-prix-elec" inputmode="decimal" min="0" step="0.01" value="0.20">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend class="card-title">❄️ Pompe à chaleur envisagée</legend>
+          <label class="field">
+            <span>Type de pompe à chaleur</span>
+            <select id="calc-pac">
+              <option value="aireau" selected>Air / eau</option>
+              <option value="airair">Air / air</option>
+              <option value="geo">Géothermique</option>
+            </select>
+          </label>
+        </fieldset>
+      </form>
+
+      <p class="form-error" id="calc-error" role="alert" hidden></p>
+
+      <section class="result-card" aria-live="polite">
+        <p class="result-label">Puissance recommandée</p>
+        <p class="result-power"><span id="res-power">—</span><span class="result-unit">kW</span></p>
+        <p class="result-advice" id="res-advice"></p>
+
+        <dl class="result-grid">
+          <div><dt>Déperditions</dt><dd id="res-deperditions">—</dd></div>
+          <div><dt>Besoins annuels</dt><dd id="res-besoins">—</dd></div>
+          <div><dt>Électricité PAC / an</dt><dd id="res-conso">—</dd></div>
+          <div><dt>Coût actuel / an</dt><dd id="res-cout-actuel">—</dd></div>
+          <div><dt>Coût PAC / an</dt><dd id="res-cout-pac">—</dd></div>
+          <div><dt>Économie / an</dt><dd id="res-economie">—</dd></div>
+          <div><dt>Installation estimée</dt><dd id="res-installation">—</dd></div>
+          <div><dt>Retour sur investissement</dt><dd id="res-retour">—</dd></div>
+        </dl>
+        <p class="result-note">Estimation indicative, à confirmer par une étude thermique et un installateur qualifié.</p>
+      </section>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="calc-save">💾 Enregistrer le projet</button>
+        <button type="button" class="btn btn-ghost" id="calc-reset">Réinitialiser</button>
+      </div>
+      <p class="save-msg" id="calc-msg" role="status"></p>
+
+      <section class="saved-section" aria-label="Projets enregistrés">
+        <h2 class="section-title">📁 Projets enregistrés</h2>
+        <p class="empty-msg" id="saved-empty">Aucun projet enregistré pour le moment.</p>
+        <ul class="saved-list" id="saved-list"></ul>
+      </section>
+    </section>
+
+    <!-- ================= ATELIER ================= -->
+    <section class="view" id="view-atelier" aria-label="Atelier de fabrication" hidden>
+      <div class="topbar">
+        <a class="back-btn" href="#accueil">← Accueil</a>
+        <span class="topbar-label">Atelier</span>
+      </div>
+
+      <header class="header">
+        <h1>🔧 Atelier de fabrication</h1>
+        <p class="subtitle">Le guide pas à pas pour fabriquer votre pompe à chaleur.</p>
+      </header>
+
+      <section class="summary" aria-label="Avancement de l’atelier">
+        <div class="summary-row">
+          <div>
+            <p class="summary-number" id="atelier-done">0</p>
+            <p class="summary-label">étapes faites</p>
+          </div>
+          <p class="summary-total" id="atelier-total">sur 0</p>
+        </div>
+        <div class="progress" aria-hidden="true"><div class="progress-fill" id="atelier-progress"></div></div>
+        <p class="next-step" id="atelier-next"></p>
+      </section>
+
+      <section class="card" aria-label="Matériel à réunir">
+        <h2 class="card-title">🧰 Matériel à réunir</h2>
+        <p class="card-hint">Cochez ce que vous avez déjà. <span id="materiel-count"></span></p>
+        <ul class="check-list" id="materiel-list"></ul>
+      </section>
+
+      <div id="phases"></div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" id="atelier-reset">Décocher toutes les étapes</button>
+      </div>
+
+      <p class="safety-note">⚠️ Sécurité : la soudure, le fluide frigorigène et le raccordement électrique demandent du matériel spécifique. Faites contrôler l’installation par un professionnel avant la mise en service.</p>
+    </section>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

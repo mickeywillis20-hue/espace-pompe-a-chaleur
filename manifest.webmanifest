@@ -1,0 +1,19 @@
+{
+  "name": "Espace pompe à chaleur",
+  "short_name": "Espace PAC",
+  "description": "Les outils pompe à chaleur de Julu : calculateur et atelier de fabrication, réunis dans un seul espace installable et hors ligne.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef5fc",
+  "theme_color": "#2b6cb0",
+  "categories": ["utilities", "productivity", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
