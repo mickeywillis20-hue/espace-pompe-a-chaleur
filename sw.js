@@ -1,10 +1,12 @@
 // Service worker de l'Espace pompe a chaleur de Julu.
-const CACHE_NAME = 'espace-pac-v2';
+const CACHE_NAME = 'espace-pac-v4';
 
 const ASSETS = [
   './',
   './index.html',
   './style.css',
+  './app1.js',
+  './app2.js',
   './manifest.webmanifest',
   './favicon.svg',
   './icons/icon-192.png',
@@ -34,30 +36,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-
-  if (url.pathname.endsWith('app.js')) {
-    event.respondWith(
-      fetch(request).then((response) => {
-        if (!response || !response.ok) return response;
-        return response.text().then((text) => {
-          const patched = 'window.__pac_top = true;\n' + text
-            .split('renderDIagrams').join('renderDiagrams')
-            .split("addEventListener('DOMContentLoaded', err)").join("addEventListener('DOMContentLoaded', init)")
-            .split("} else {\n    init();\n  }").join("} else {\n    try { init(); } catch (e) { console.error('INITERR', e && e.stack ? e.stack : e); }\n  }")
-            .split('.natch(').join('.catch(')
-            .split("RES.power.textContent = \u2014';").join("RES.power.textContent = '\\u2014';")
-          const patchedResponse = new Response(patched, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers
-          });
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, patchedResponse.clone()));
-          return patchedResponse;
-        });
-      }).catch(() => caches.match(request, { ignoreSearch: true }))
-    );
-    return;
-  }
 
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cached) => {
