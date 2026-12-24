@@ -1,10 +1,10 @@
 /* Espace pompe \u00e0 chaleur \u2014 Julu
    Une seule page : accueil, calculateur et atelier.
-   Les donn\u00e9es restent dans le t\u00e9l\u00e9phone (localStorage). */
+   Les donnÃƒÂ©es restent dans le tÃƒÂ©lÃƒÂ©phone (localStorage). */
 (function () {
   'use strict';
 
-  // ---------- Cl\u00e9s de stockage ----------
+  // ---------- ClÃƒÂ©s de stockage ----------
   var KEY_CALC = 'espace-pac:calculateur:projets:v1';
   var KEY_ATELIER = 'espace-pac:atelier:coches:v1';
   var KEY_ATELIER_MATERIEL = 'espace-pac:atelier:materiel:v1';
@@ -85,7 +85,7 @@
   var PACS = {
     aireau: { label: 'Air / eau', scop: 3.6, prixKw: 1300 },
     airair: { label: 'Air / air', scop: 3.8, prixKw: 900 },
-    geo: { label: 'G\u00e9othermique', scop: 4.2, prixKw: 2200 }
+    geo: { label: 'G\tu00e9othermique', scop: 4.2, prixKw: 2200 }
   };
 
   var AIDS = {
@@ -99,7 +99,7 @@
     return isFinite(v) ? v : NaN;
   }
   function fmt0(n) { return Math.round(n).toLocaleString('fr-FR'); }
-  function fmtEur(n) { return fmt0(n) + ' \u20ac'; }
+  function fmtEur(n) { return fmt0(n) + ' \u2014'; }
   function fmtKw(n) {
     return (Math.round(n * 2) / 2).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
   }
@@ -126,247 +126,279 @@
 
   function validateCalc(inp) {
     if (!isFinite(inp.surface) || inp.surface < 10 || inp.surface > 600) {
-      return 'La surface doit \u00eatre comprise entre 10 et 600 m\u00b2.';
+      return 'La surface doit \u00etre comprise entre 10 et 600 m\u00b2';
     }
     if (!isFinite(inp.hauteur) || inp.hauteur < 2 || inp.hauteur > 4) {
-      return 'La hauteur sous plafond doit \u00eatre comprise entre 2 et 4 m.';
+      return 'La hauteur sous plafond doit \u00etre comprise entre 2 et 4 m.';
     }
     if (!isFinite(inp.interieur) || inp.interieur < 15 || inp.interieur > 24) {
-      return 'La temp\u00e9rature int\u00e9rieure doit \u00eatre comprise entre 15 et 24 \u00b0C.';
+      return 'La temp\u00e9rature int\u00e9rieure doit \u00etre comprise entre 15 et 24 \u00b0C.';
     }
     if (!isFinite(inp.prixEnergie) || inp.prixEnergie < 0) {
-      return 'Le prix de l\u2019\u00e9nergie doit \u00eatre un nombre positif.';
+      return 'Le prix de l\u00e9nergie doit \u00e9tre un nombre positif.';
     }
-    if (!isFinite(inp.prixElec) || inp.prixElec < 0) {
-      return 'Le prix de l\u2019\u00e9lectricit\u00e9 doit \u00eatre un nombre positif.';
+    if (!isFinite(inp.prixElec) || inp.prixElec < 0){
+      return 'Le prix de l\u00e9lectricit\u00e9 doit \u00e9tre un nombre positif.';
     }
     return '';
   }
 
   function computeCalc(inp) {
-    var volume = inp.surface * inp.hauteur;
-    var deltaT = inp.interieur - inp.zone;
-    var deperditions = (inp.isolation * volume * deltaT) / 1000; // kW
-    var besoins = deperditions * 1800; // kWh/an thermique
-    var pac = PACS[inp.pac] || PACS.aireau;
-    var energie = ENERGIES[inp.energie] || ENERGIES.gaz;
-    var consoPac = besoins / pac.scop; // kWh/an elec
-    var coutPac = consoPac * inp.prixElec;
-    var consoActuelle = besoins / energie.rendement;
-    var coutActuel = consoActuelle * inp.prixEnergie;
-    var economie = coutActuel - coutPac;
-    var installation = Math.round((besoins / 1000) * pac.prixKw / 100) * 100;
-    var aidTable = AIDS[inp.pac] || AIDS.aireau;
-    var aidMpr = inp.aides ? (aidTable.mpr[inp.revenus] || 0) : 0;
-    var aidCee = inp.aides ? aidTable.cee : 0;
-    var aides = aidMpr + aidCee;
-    var coutReel = Math.max(0, installation - aides);
-    var retour = economie > 0 ? coutReel / economie : null;
-    var advice;
-    if (pac.scop >= 4) advice = 'Excellent choix pour ce logement : COP \u00e9lev\u00e9, \u00e9conomies maximales.';
-    else if (pac.scop >= 3.5) advice = 'Bon choix : bon rapport performance / prix.';
-    else advice = 'Adapt\u00e9 aux petits budgets, performances modestes.';
-    return {
-      puissance: deperditions,
-      deperditions: deperditions,
-      besoins: besoins,
-      consoPac: consoPac,
-      coutPac: coutPac,
-      coutActuel: coutActuel,
-      economie: economie,
-      installation: installation,
-      aides: aides,
-      coutReel: coutReel,
-      retour: retour,
-      advice: advice
-    };
-  }
+    var volume = inp.surface * inp.hauteur;    var deltaT = inp.interieur - inp.zsne;    var deperditions = (inp.isolation * volume * deltaT) / 1000; // kW
+    var puissance = roundHalf(deperditions * 1.20);              // marge de 20 %
 
-  function renderCalc() {
-    var inp = readCalcInput();
-    var err = validateCalc(inp);
-    if (err) {
-      calcError.textContent = err;
-      calcError.hidden = false;
-      lastResult = null;
-      RES.power.textContent = '\u2014';
-      RES.advice.textContent = 'V\u00e9rifiez les valeurs saisies.';
-      ['deperditions', 'besoins', 'conso', 'coutActuel', 'coutPac', 'economie', 'installation', 'aides', 'coutReel', 'retour'].forEach(function (k) {
-        RES[k].textContent = '\u2013';
-      });
-      return;
-    }
-    calcError.hidden = true;
-    var r = computeCalc(inp);
-    lastResult = { input: inp, result: r };
+    var besoins = deperditions * 1800; // kWh thermiques par an (estimation)
+    var pac = PACS[inp.pac] || PACS[aireau];
+    var energie = ENERGIES[inp.energie] || ENERGIESYØ^—NÂ‚ˆ˜\ˆÛÛœÛÔXÈH™\ÛÚ[œÈÈXËœØÛÜÂˆ˜\ˆÛİ]XÈHÛÛœÛÔXÈ
+ˆ[œœš^[XÎÂˆ˜\ˆÛİ]XİY[H
+™\ÛÚ[œÈÈ[™\™ÚYKœ™[™[Y[
+H
+ˆ[œœš^[™\™ÚYNÂˆ˜\ˆXÛÛ›ÛZYHHÛİ]XİY[HÛİ]XÎÂˆ˜\ˆ[œİ[][ÛˆHX]œ›İ[™
 
-    RES.power.textContent = fmtKw(r.puissance);
-    RES.advice.textContent = r.advice;
-    RES.deperditions.textContent = fmtKw(r.deperditions) + ' kW';
-    RES.besoins.textContent = fmt0(r.besoins) + ' kWh/an';
-    RES.conso.textContent = fmt0(r.consoPac) + ' kWh/an';
-    RES.coutActuel.textContent = fmtEur(r.coutActuel);
-    RES.coutPac.textContent = fmtEur(r.coutPac);
-    RES.economie.textContent = (r.economie >= 0 ? '+' : '') + fmtEur(r.economie);
-    RES.installation.textContent = fmtEur(r.installation);
-    RES.aides.textContent = fmtEur(r.aides);
-    RES.coutReel.textContent = fmtEur(r.coutReel);
-    RES.retour.textContent = r.retour == null ? '\u2014' : (Math.round(r.retour * 10) / 10).toLocaleString('fr-FR') + ' ans';
-  }
+Z\ÜØ[˜ÙH
+ˆXËœš^İÊHÈL
+H
+ˆLÂˆ˜\ˆZYX›HHRQÖÚ[œœX×HRQÖØZ\™X]WNÂˆ˜\ˆZY\ˆH[œ˜ZY\ÈÈ
+ZYX›K›\–Ú[œœ™]™[\×H
+HˆÂˆ˜\ˆZYÙYHH[œ˜ZY\ÈÈZYX›K˜ÙYHˆÂˆ˜\ˆZY\ÈHZY\ˆ
+ÈZYÙYNÂˆ˜\ˆÛİ]™Y[HX]›X^
+[œİ[][ÛˆHZY\ÊNÂˆ˜\ˆ™]İ\ˆHXÛÛ›ÛZYHˆÈÛİ]™Y[ÈXÛÛ›ÛZYHˆ[Â‚ˆ˜\ˆZ[NÂˆYˆ
+Z\ÜØ[˜ÙHHŠHZ[HH	İ[™HPÈHHLLÈİÉÎÂˆ[ÙHYˆ
+Z\ÜØ[˜ÙHHJHZ[HH	İ[™HPÈHÈLLLİÉÎÂˆ[ÙHYˆ
+Z\ÜØ[˜ÙHHLŠHZ[HH	İ[™HPÈHLLLLÈİÉÎÂˆ[ÙHYˆ
+Z\ÜØ[˜ÙHHMŠHZ[HH	İ[™HPÈHLÈLLMÈİÉÎÂˆ[ÙHZ[HH	İ[™HPÈH\ÈHMÈİÈ
+İH]^[Ù[\ÊIÎÂ‚ˆ™]\›ˆÂˆZ\ÜØ[˜ÙNˆZ\ÜØ[˜ÙKˆ\\™][ÛœÎˆ\\™][ÛœËˆ™\ÛÚ[œÎˆ™\ÛÚ[œËˆÛÛœÛÔXÎˆÛÛœÛÔXËˆÛİ]XÎˆÛİ]XËˆÛİ]XİY[ˆÛİ]XİY[ˆXÛÛ›ÛZYNˆXÛÛ›ÛZYKˆ[œİ[][Ûˆ[œİ[][Û‹ˆZY\ÎˆZY\ËˆÛİ]™Y[ˆÛİ]™Y[ˆ™]İ\ˆ™]İ\‹ˆYšXÙNˆ	Ôİ\ˆÙHÙÙ[Y[—LNY—LN\™^ˆ	È
+ÈZ[H
+È	È
+	È
+ÈXË›X™[
+È	ÊK‰ÂˆNÂˆB‚ˆ˜\ˆ\İ™\İ[H[Â‚ˆ[˜İ[Ûˆ™[™\Ø[Ê
+HÂˆ˜\ˆ[œH™XYØ[Ò[œ]
 
-  function fillCalc(inp) {
-    calcEls.nom.value = inp.nom || '';
-    calcEls.surface.value = inp.surface;
-    calcEls.hauteur.value = inp.hauteur;    calcEls.isolation.value = String(inp.isolation);
-    calcEls.zone.value = String(inp.zone);
-    calcEls.interieur.value = inp.interieur;    calcEls.energie.value = inp.energie;
-    calcEls.prixEnergie.value = inp.prixEnergie;
-    calcEls.prixElec.value = inp.prixElec;
-    calcEls.pac.value = inp.pac;
-    renderCalc();
-  }
+NÂˆ˜\ˆ\œˆH˜[Y]PØ[Ê[œ
+NÂˆYˆ
+\œŠHÂˆØ[Ñ\œ›Ü‹^ÛÛ[H\œÂˆØ[Ñ\œ›Ü‹šY[ˆH˜[ÙNÂˆ\İ™\İ[H[Âˆ‘TËœİÙ\‹^ÛÛ[H	×LŒM	ÎÂˆ‘TË˜YšXÙK^ÛÛ[H	Õ—LN\šYšY^ˆ\È˜[]\œÈØZ\ÚY\Ë‰ÎÂˆÉÜÜ\™][ÛœÉË	Ø™\ÛÚ[œÉË	ØÛÛœÛÉË	ØÛİ]XİY[	Ë	ØÛİ]XÉË	ÙXÛÛ›ÛZYIË	Ú[œİ[][Û‰Ë	ØZY\ÉË	ØÛİ]™Y[	Ë	Ü™]İ\‰×K™›Ü‘XXÚ
+[˜İ[Ûˆ
+ÊHÂˆ‘TÖÚ×K^ÛÛ[H	×LŒLÉÎÂˆJNÂˆ™]\›ÂˆBˆØ[Ñ\œ›Ü‹šY[ˆHYNÂˆ˜\ˆˆHÛÛ\]PØ[Ê[œ
+NÂˆ\İ™\İ[HÈ[œ]ˆ[œ™\İ[ˆˆNÂ‚ˆ‘TËœİÙ\‹^ÛÛ[H›]İÊ‹œZ\ÜØ[˜ÙJNÂˆ‘TË˜YšXÙK^ÛÛ[H‹˜YšXÙNÂˆ‘TËœÜ\™][ÛœË^ÛÛ[H›]İÊ‹™\\™][ÛœÊH
+È	ÈÕÉÎÂˆ‘TË˜™\ÛÚ[œË^ÛÛ[H›]
+‹˜™\ÛÚ[œÊH
+È	ÈÚÕÚ	ÎÂˆ‘TË˜ÛÛœÛË^ÛÛ[H›]
+‹˜ÛÛœÛÔXÊH
+È	ÈÚÚÕÚ	ÎÂˆ‘TË˜Ûİ]XİY[^ÛÛ[H›]]\Š‹˜Ûİ]XİY[
+NÂˆ‘TË˜Ûİ]XË^ÛÛ[H›]]\Š‹˜Ûİ]XÊNÂˆ‘TË™XÛÛ›ÛZYK^ÛÛ[H
+‹™XÛÛ›ÛZYHHÈ	ÊÉÈˆ	×LŒM‰ÊH
+È›]]\ŠX]˜XœÊ‹™XÛÛ›ÛZYJJNÂˆ‘TËš[œİ[][Û‹^ÛÛ[H›]]\Š‹š[œİ[][ÛŠNÂˆ‘TË˜ZY\Ë^ÛÛ[H›]]\Š‹˜ZY\ÊNÂˆ‘TË˜Ûİ]™Y[^ÛÛ[H›]]\Š‹˜Ûİ]™Y[
+NÂˆ‘TËœ™]İ\‹^ÛÛ[H‹œ™]İ\ˆOH[È	×LŒM	Èˆ
+X]œ›İ[™
+‹œ™]İ\ˆ
+ˆL
+HÈL
+KÓØØ[Tİš[™Ê	Ùœ‹Q”‰ÊH
+È	È[œÉÎÂˆB‚ˆ[˜İ[Ûˆš[Ø[Ê[œ
+HÂˆØ[Ñ[Ë››ÛK˜[YHH[œ››ÛH	ÉÎÂˆØ[Ñ[Ëœİ\™˜XÙK˜[YHH[œœİ\™˜XÙNÂˆØ[Ñ[Ëš]]]\‹˜[YHH[œš]]]\ÈØ[Ñ[Ëš\ÛÛ][Û‹˜[YHHİš[™È
+[œš\ÛÛ][ÛŠNÂˆØ[Ñ[Ë‹Û™K˜[YHHİš[™Ê[œ›Û™JNÂˆØ[Ñ[Ëš[\šY]\‹˜[YHH[œš[\šY]\ÈØ[Ñ[Ë™[™\™ÚYK˜[YHH[œ™[™\™ÚYNÂˆØ[Ñ[Ëœš^[™\™ÚYK˜[YHH[œœš^[™\™ÚYNÂˆØ[Ñ[Ëœš^[XË˜[YHH[œœš^[XÎÂˆØ[Ñ[ËœXË˜[YHH[œœXÎÂˆ™[™\Ø[Ê
+NÂˆB‚ˆ[˜İ[ÛˆÙ]Ø[Ó\ÙÊ^\Ñ\œ›ÜŠHÂˆØ[Ó\ÙË^ÛÛ[H^ÂˆØ[Ó\ÙË˜Û\ÜÓ\İÙÙÛJ	Ú\ËY\œ›Ü‰ËHZ\Ñ\œ›ÜŠNÂˆYˆ
+^	‰ˆZ\Ñ\œ›ÜŠHÂˆÚ[™İËœÙ][Y[İ]
+[˜İ[Ûˆ
 
-  function saveProject() {
-    renderCalc();
-    if (!lastResult) {
-      setCalcMsg('Corrigez d\u2019abord les champs signal\u00e9s.', true);
-      return;
-    }
-    var inp = lastResult.input;
-    var r = lastResult.result;
-    var list = getProjects();
-    var now = new Date();
-    var dateStr = now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
-      ' ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+HÂˆYˆ
+Ø[Ó\ÙË^ÛÛ[OOH^
+HØ[Ó\ÙË^ÛÛ[H	ÉÎÂˆKÌ
+NÂˆBˆB‚ˆËÈKKKKH›Ú™]È[œ™YÚ\İ°àğª\ÈKKKKBˆ[˜İ[ÛˆÙ]›Ú™XİÊ
+HÂˆ˜\ˆ\İH™XYİÜ™JÑVWĞĞSË×JNÂˆ™]\›ˆ\œ˜^Kš\Ğ\œ˜^J\İ
+HÈ\İˆ×NÂˆB‚ˆ[˜İ[Ûˆ™[™\”›Ú™XİÊ
+HÂˆ˜\ˆ\İHÙ]›Ú™XİÊ
+NÂˆ˜\ˆ[HØİ[Y[™Ù][[Y[RY
+	ÜØ]™Y[\İ	ÊNÂˆ˜\ˆ[\HHØİ[Y[™Ù][[Y[RY
+	ÜØ]™YY[\IÊNÂˆ[š[›™\’SH	ÉÎÂˆ[\KšY[ˆH\İ›[™İˆÂ‚ˆ\İ™›Ü‘XXÚ
+[˜İ[Ûˆ
+
+HÂˆ˜\ˆHHØİ[Y[˜Ü™X]Q[[Y[
+	ÛIÊNÂˆK˜Û\ÜÓ˜[YHH	ÜØ]™YZ][IÎÂ‚ˆ˜\ˆXYHØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÂˆXY˜Û\ÜÓ˜[YHH	ÜØ]™YZXY	ÎÂˆ˜\ˆ˜[YHHØİ[Y[˜Ü™X]Q[[Y[
+	Üİ[‰ÊNÂˆ˜[YK˜Û\ÜÓ˜[YHH	ÜØ]™Y[˜[YIÎÂˆ˜[YK^ÛÛ[H››ÛH	Ô›Ú™]Ø[œÈ›ÛIÎÂˆ˜\ˆ]HHØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÂˆ]K˜Û\ÜÓ˜[YHH	ÜØ]™YY]IÎÂˆ]K^ÛÛ[H™]H	ÉÎÂˆXY˜\[™Ú[
+˜[YJNÂˆXY˜\[™Ú[
+]JNÂ‚ˆ˜\ˆ]Z[HØİ[Y[˜Ü™X]Q[[Y[
+	Ü	ÊNÂˆ]Z[˜Û\ÜÓ˜[YHH	ÜØ]™YY]Z[	ÎÂˆ]Z[^ÛÛ[H›]İÊœ™\İ[œZ\ÜØ[˜ÙJH
+È	È
+ÈLL	È
+È
+œ™\İ[˜YšXÙH	ÉÊNÂ‚ˆ˜\ˆXİ[ÛœÈHØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÂˆXİ[ÛœË˜Û\ÜÓ˜[YHH	ÜØ]™YXXİ[ÛœÉÎÂ‚ˆ˜\ˆØYˆHØİ[Y[˜Ü™X]Q[[Y[
+	Ø]Û‰ÊNÂˆØY‹\HH	Ø]Û‰ÎÂˆØY‹˜Û\ÜÓ˜[YHH	Øˆ‹YÚÜİ	ÎÂˆØY‹^ÛÛ[H	ĞÚ\™Ù\‰ÎÂˆØY‹˜Y]™[\İ[™\Š	ØÛXÚÉË[˜İ[Ûˆ
 
-    list.unshift({
-      id: String(Date.now()) + '-' + Math.floor(Math.random() * 1000),
-      nom: inp.nom || 'Ma maison',
-      date: dateStr,
-      input: inp,
-      result: {
-        puissance: r.puissance,
-        advice: r.advice,
-        deperditions: r.deperditions,
-        besoins: r.besoins,
-        consoPac: r.consoPac,
-        coutPac: r.coutPac,
-        coutActuel: r.coutActuel,
-        economie: r.economie,
-        installation: r.installation,
-        aides: r.aides,
-        coutReel: r.coutReel,
-        retour: r.retour
-      }
-    });
-    if (list.length > 30) list = list.slice(0, 30);
-    if (!writeStore(KEY_CALC, list)) {
-      setCalcMsg('Impossible d\u2019enregistrer : le stockage du navigateur est plein ou bloqu\u00e9.', true);
-      return;
-    }
-    renderProjects();
-    setCalcMsg('Projet enregistr\u00e9 dans le t\u00e9l\u00e9phone.');
-  }
+HÂˆš[Ø[Êš[œ]
+NÂˆÚ[™İËœØÜ›ÛÊÈÜˆ™Z]š[Üˆ	ÜÛ[Ûİ	ÈJNÂˆÙ]Ø[Ó\ÙÊ	Ô›Ú™]LL	È
+È
+››ÛH	ÈØ[œÈ›ÛIÊH
+È	ÈLLØÚ\™ñLNK‰ÊNÂˆJNÂ‚ˆ˜\ˆ[ˆHØİ[Y[˜Ü™X]Q[[Y[
+	Ø]Û‰ÊNÂˆ[‹\HH	Ø]Û‰ÎÂˆ[‹˜Û\ÜÓ˜[YHH	Øˆ‹Y[™Ù\‰ŞÂˆ[‹^ÛÛ[H	Ôİ\š[Y\‰ÎÂˆ[‹˜Y]™[\İ[™\Š	ØÛXÚÉË[˜İ[Ûˆ
 
-  function renderComparison() {
-    var base = readCalcInput();
-    var err = validateCalc(base);
-    var box = document.getElementById('compare-result');
-    if (!box) return;
-    if (err) { box.hidden = false; box.textContent = err; return; }
-    var keys = ['aireau', 'airair', 'geo'];
-    var rows = keys.map(function (key) {
-      var inp = {};
-      Object.keys(base).forEach(function (k) { inp[k] = base[k]; });
-      inp.pac = key;
-      return { key: key, label: PACS[key].label, r: computeCalc(inp) };
-    });
-    var best = rows[0];
-    rows.forEach(function (row) { if (row.r.economie > best.r.economie) best = row; });
-    var html = '<div class="compare-grid">';
-    rows.forEach(function (row) {
-      var isBest = row.key === best.key;
-      html += '<div class="compare-item' + (isBest ? ' is-best' : '') + '">' +
-        '<p class="compare-name">' + row.label + (isBest ? ' \u2605' : '') + '</p>' +
-        '<dl class="compare-dl">' +
-        '<div><dt>Puissance</dt><dd>' + fmtKw(row.r.puissance) + ' KW</dd></div>' +
-        '<div><dt>Conso PAC/an</dt><dd>' + fmt0(row.r.consoPac) + ' kWh</dd></div>' +
-        '<div><dt>Co\u00fbt PAC/an</dt><dd>' + fmtEur(row.r.coutPac) + '</dd></div>' +
-        '<div><dt>\u00c9conomie/an</dt><dd>' + (row.r.economie >= 0 ? '+' : '') + fmtEur(row.r.economie) + '</dd></div>' +
-        '<div><dt>Installation</dt><dd>' + fmtEur(row.r.installation) + '</dd></div>' +
-        '<div><dt>Co\u00fbt r\u00e9el</dt><dd>' + fmtEur(row.r.coutReel) + '</dd></div>' +
-        '<div><dt>Retour</dt><dd>' + (row.r.retour == null ? '\u2014' : (Math.round(row.r.retour * 10) / 10).toLocaleString('fr-FR') + ' ans') + '</dd></div>' +
-        '</dl></div>';
-    });
-    html += '</div>';
-    html += '<p class="compare-note">\u2605 = \u00e9conomie annuelle la plus \u00e9lev\u00e9e. Estimation indicative.</p>';
-    box.innerHTML = html;
-    box.hidden = false;
-  }
+HÂˆ˜\ˆ™\İHÙ]›Ú™XİÊ
+K™š[\Š[˜İ[Ûˆ
+
+HÈ™]\›ˆšYOOHšYÈJNÂˆÜš]TİÜ™JÑVWĞĞSËÜ™]\›ŠNÂˆ™[™\”›Ú™XİÊ
+NÂˆÙ]Ø[Ó\ÙÊ	Ô›Ú™]İ\š[WLNK‰ÊNÂˆJNÂ‚ˆXİ[ÛœË˜\[™Ú[
+ØYŠNÂˆXİ[ÛœË˜\[™Ú[
+[ŠNÂ‚ˆK˜\[™Ú[
+XY
+NÂˆK˜\[™Ú[
+]Z[
+NÂˆK˜\[™Ú[
+Xİ[ÛœÊNÂˆ[˜\[™Ú[
+JNÂˆJNÂˆB‚ˆ[˜İ[ÛˆØ]™T›Ú™Xİ
 
-  // ---------- Atelier ----------
-  var MATERIEL = [
-    { id: 'm1', label: 'Groupe ext\u00e9rieur (pompe \u00e0 chaleur adapt\u00e9e \u00e0 la puissance calcul\u00e9e)' },
-    { id: 'm2', label: 'Ballon tampon de 100 \u00e0 200 L' },
-    { id: 'm3', label: 'Vase d\u2019expansion' },
-    { id: 'm4', label: 'Filtre \u00e0 tamis et purgeurs automatiques' },
-    { id: 'm5', label: 'Liaisons frigorifiques (tuyaux cuivre)' },
-    { id: 'm6', label: 'Isolation des tuyaux (Armaflex)' },
-    { id: 'm7', label: 'Circulateur (pompe de chauffage)' },
-    { id: 'm8', label: 'Thermostat / r\u00e9gulation' },
-    { id: 'm9', label: 'Vannes d\u2019isolement et manom\u00e8tre' },
-    { id: 'm10', label: 'Supports et fixations murales' }
-  ];
+HÂˆ™[™\Ø[Ê
+NÂˆYˆ
+[\İ™\İ[
+HÂˆÙ]Ø[Ó\ÙÊ	ĞÛÜœšYÙ^ˆ	ØX›Ü™\ÈÚ[\ÈÚYÛ˜[LNK‰ËYJNÂˆ™]\›ÂˆBˆ˜\ˆ[œH\İ™\İ[š[œ]Âˆ˜\ˆˆH\İ™\İ[œ™\İ[Âˆ˜\ˆ\İHÙ]›Ú™XİÊ
+NÂˆ˜\ˆ›İÈH™]È]J
+NÂˆ˜\ˆ]TİˆH›İËÓØØ[Q]Tİš[™Ê	Ùœ‹Q”‰ËÈ^Nˆ	Ì‹YYÚ]	Ë[Ûˆ	Ì‹YYÚ]	ËYX\ˆ	Û[Y\šXÉÈJH
+Âˆ	È	È
+È›İËÓØØ[U[YTİš[™Ê	Ùœ‹Q”‰ËÈİ\ˆ	Ì‹YYÚ]	ËZ[]Nˆ	Ì‹YYÚ]	ÈJNÂ‚ˆ\İ[œÚY
+ÂˆYˆİš[™Ê]K››İÊ
+JH
+È	ËIÈ
+ÈX]™›ÛÜŠX]œ˜[™ÛJ
+H
+ˆL
+Kˆ›ÛNˆ[œ››ÛH	ÓXHXZ\ÛÛ‰Ëˆ]Nˆ]Tİ‹ˆ[œ]ˆ[œˆ™\İ[ˆÂˆZ\ÜØ[˜ÙNˆ‹œZ\ÜØ[˜ÙKˆYšXÙNˆ‹˜YšXÙKˆ\\™][ÛœÎˆ‹™\\™][ÛœËˆ™\ÛÚ[œÎˆ‹˜™\ÛÚ[œËˆÛÛœÛÔXÎˆ‹˜ÛÛœÛÔXËˆÛİ]XÎˆ‹˜Ûİ]XËˆÛİ]XİY[ˆ‹˜Ûİ]XİY[ˆXÛÛ›ÛZYNˆ‹™XÛÛ›ÛZYKˆ[œİ[][Ûˆ‹š[œİ[][Û‹ˆZY\Îˆ‹˜ZY\ËˆÛİ]™Y[ˆ‹˜Ûİ]™Y[ˆ™]İ\ˆ‹œ™]İ\‚ˆBˆJNÂˆYˆ
+\İ›[™İˆÌ
+H\İH\İœÛXÙJÌ
+NÂˆYˆ
+]Üš]TİÜ™JÑVWĞĞSË\İ
+JHÂˆÙ]Ø[Ó\ÙÊ	Ò[\ÜÜÚX›H	ğàğª[œ™YÚ\İ™\ˆˆHİØÚØYÙHH˜]šYØ]]\ˆ\İZ[ˆİH›Ü]pàğªK‰ËYJNÂˆ™]\›ÂˆBˆ™[™\”›Ú™XİÊ
+NÂˆÙ]Ø[Ó\ÙÊ	Ô›Ú™][œ™YÚ\İ°àğªH[œÈHLLİLN[0àğªÛ™K‰ÊNÂˆB‚ˆ[˜İ[Ûˆ™\Ù]Ø[Ê
+HÂˆØ[Ñ[Ë››ÛK˜[YHH	ÉÎÂˆØ[Ñ[Ëœİ\™˜XÙK˜[YHH	ÌL	ÎÂˆØ[Ñ[Ëš]]]\‹˜[YHH	Ì‹IÎÂˆØ[Ñ[Ëš\ÛÛ][Û‹˜[YHH	ÌÍIÎÂˆØ[Ñ[Ë‹Û™K˜[YHH	ËMÉÎÂˆØ[Ñ[Ëš[\šY]\‹˜[YHH	ÌNIÎÂˆØ[Ñ[Ë™[™\™ÚYK˜[YHH	ÙØ^‰ÎÂˆØ[Ñ[Ëœš^[™\™ÚYK˜[YHH	ÌŒLIÎÂˆØ[Ñ[Ëœš^[XË˜[YHH	ÌŒŒ	ÎÂˆØ[Ñ[ËœXË˜[YHH	ØZ\™X]IÎÂˆ™[™\Ø[Ê
+NÂˆÙ]Ø[Ó\ÙÊ	Ñ›Ü›][Z\™H—LNZ[š]X[\ğàğª\Ë‰ÊNÂˆB‚ˆ[˜İ[Ûˆ™[™\ÛÛ\\š\ÛÛŠ
+HÂˆ˜\ˆ˜\ÙHH™XYØ[Ò[œ]
 
-  var PHASES = [
-    { num: 1, titre: 'Pr\u00e9paration', desc: 'V\u00e9rifier le lieu d\u2019installation, l\u2019alimentation \u00e9lectrique et l\u2019\u00e9vacuation des condensats.' },
-    { num: 2, titre: 'Fixation du groupe', desc: 'Poser le groupe ext\u00e9rieur sur supports stables, \u00e0 distance des voisins.' },
-    { num: 3, titre: 'Raccordement hydraulique', desc: 'Relier le groupe au ballon tampon avec les liaisons cuivre isol\u00e9es.' },
-    { num: 4, titre: 'Raccordement \u00e9lectrique', desc: 'C\u00e2bler selon le sch\u00e9ma du fabricant, disjoncteur d\u00e9di\u00e9.' },
-    { num: 5, titre: 'Mise en service', desc: 'Purger, mettre sous tension, v\u00e9rifier les pressions et les temp\u00e9ratures.' },
-    { num: 6, titre: 'Contr\u00f4le final', desc: 'Tester le chauffage et l\u2019eau chaude, r\u00e9gler la courbe de chauffe.' }
-  ];
+NÂˆ˜\ˆ\œˆH˜[Y]PØ[Ê˜\ÙJNÂˆ˜\ˆ›ŞHØİ[Y[™Ù][[Y[RY
+	ØÛÛ\\™K\™\İ[	ÊNÂˆYˆ
+X›Ş
+H™]\›ÂˆYˆ
+\œŠHÈ›ŞšY[ˆH˜[ÙNÈ›Ş^ÛÛ[H\œÈ™]\›Âˆ˜\ˆÙ^\ÈHÉØZ\™X]IË	ØZ\˜Z\‰Ë	ÙÙ[É×NÂˆ˜\ˆ›İÜÈHÙ^\Ë›X\
+[˜İ[Ûˆ
+Ù^JHÂˆ˜\ˆ[œHßNÂˆØš™XİšÙ^\Ê˜\ÙJK™›Ü‘XXÚ
+[˜İ[Ûˆ
+ÊHÈ[œÚ×HH˜\ÙVÚ×NÈJNÂˆ[œœXÈHÙ^NÂˆ™]\›ˆÈÙ^NˆÙ^KX™[ˆPÔÖÚÙ^WK›X™[‹ÛÛ\]PØ[Ê[œ
+HNÂˆJNÂˆ˜\ˆ™\İH›İÜÖÌNÂˆ›İÜË™›Ü‘XXÚ
+[˜İ[Ûˆ
+›İÊHÈYˆ
+›İËœ‹™XÛÛ›ÛZYHˆ™\İœ‹™XÛÛ›ÛZYJH™\İH›İÎÈJNÂˆ˜\ˆ[H	Ï]ˆÛ\ÜÏH˜ÛÛ\\™KYÜšY‰ÎÂˆ›İÜË™›Ü‘XXÚ
+[˜İ[Ûˆ
+›İÊHÂˆ˜\ˆ\Ğ™\İH›İËšÙ^HOOH™\İšÙ^NÂˆ[
+ÏH	Ï]ˆÛ\ÜÏH˜ÛÛ\\™KZ][IÈ
+È
+\Ğ™\İÈ	È\ËX™\İ	Èˆ	ÉÊH
+È	È‰È
+Âˆ	ÏÛ\ÜÏH˜ÛÛ\\™K[˜[YH‰È
+È›İË›X™[
+È
+\Ğ™\İÈ	ÈLŒIÈˆ	ÉÊH
+È	ÏÜ‰È
+Âˆ	ÏÛ\ÜÏH˜ÛÛ\\™KY‰È
+Âˆ	Ï]”Z\ÜØ[˜ÙOÙ‰È
+È›]İÊ›İËœ‹œZ\ÜØ[˜ÙJH
+È	ÈÕÏÙÙ]‰È
+Âˆ	Ï]ÛÛœÛÈPËØ[Ù‰È
+È›]
+›İËœ‹˜ÛÛœÛÔXÊH
+È	ÈÚÚÕÚÙÙ]‰È
+Âˆ	Ï]Û×L˜PËØ[Ù‰È
+È›]]\Š›İËœ‹˜Ûİ]XÊH
+È	ÏÙÙ]‰È
+Âˆ	Ï]—LÎXÛÛ›ÛZYKØ[Ù‰È
+È
+›İËœ‹™XÛÛ›ÛZYHHÈ	ÊÉÈˆ	×LM‰ÊH
+È›]]\ŠX]˜XœÊ›İËœ‹™XÛÛ›ÛZYJJH
+È	ÏÙÙ]‰È
+Âˆ	Ï]’[œİ[][ÛÙ‰È
+È›]]\Š›İËœ‹š[œİ[][ÛŠH
+È	ÏÙÙ]‰È
+Âˆ	Ï]\—L\ÈZY\ÏÙ‰È
+È›]]\Š›İËœ‹˜Ûİ]™Y[
+H
+È	ÏÙÙ]‰È
+Âˆ	Ï]”™]İ\Ù‰È
+È
+›İËœ‹œ™]İ\ˆOH[È	×LM‰Èˆ
+X]œ›İ[™
+›İËœ‹œ™]İ\ˆ
+ˆL
+HÈL
+KÓØØ[Tİš[™Ê	Ùœ‹Q”‰ÊH
+È	È[œÉÊH
+È	ÏÙÙ]‰È
+Âˆ	ÏÙÙ]‰ÎÂˆJNÂˆ[
+ÏH	ÏÙ]‰ÎÂˆ[
+ÏH	ÏÛ\ÜÏH˜ÛÛ\\™K[›İH—LLÌˆHLMXÛÛ›ÛZYH[›Y[HH\ÈLN[]—LNYKˆ\İ[X][Ûˆ[™XØ]]™KÜ‰ÎÂˆ›Şš[›™\’SH[Âˆ›ŞšY[ˆH˜[ÙNÂˆB‚ˆØš™XİšÙ^\ÊØ[Ñ[ÊK™›Ü‘XXÚ
+[˜İ[Ûˆ
+ÊHÂˆØ[Ñ[ÖÚ×K˜Y]™[\İ[™\Š	Ú[œ]	Ë™[™\Ø[ÊNÂˆØ[Ñ[ÖÚ×K˜Y]™[\İ[™\Š	ØÚ[™ÙIË™[™\Ø[ÊNÂˆJNÂˆØİ[Y[™Ù][[Y[RY
+	ØØ[ËY›Ü›IÊK˜Y]™[\İ[™\Š	ÜİX›Z]	Ë[˜İ[Ûˆ
+JHÈKœ™]™[Y˜][
 
-  var SVG_NORMAL = '<svg viewBox="0 0 500 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sch\u00e9ma normal"><rect x="40" y="40" width="120" height="60" rx="12" fill="#d8e9fa" stroke="#2b6cb0" stroke-width="2"/><text x="100" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#10345a">1 Groupe</text><rect x="40" y="120" width="120" height="60" rx="12" fill="#d8e9fa" stroke="#2b6cb0" stroke-width="2"/><text x="100" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#10345a">2 Ballon</text><line x1="100" y1="100" x2="100" y2="120" stroke="#2b6cb0" stroke-width="2"/><text x="100" y="115" text-anchor="middle" font-size="10" fill="#3d5a76">Liaison</text><rect x="200" y="80" width="80" height="40" rx="8" fill="#fff6e5" stroke="#7a4a12" stroke-width="2"/><text x="240" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4a12">3 Circulateur</text><line x1="160" y1="150" x2="200" y2="100" stroke="#2b6cb0" stroke-width="2"/><circle cx="320" cy="90" r="24" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/><text x="320" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#2e7d32">4 Thermostat</text><line x1="280" y1="100" x2="296" y2="90" stroke="#2b6cb0" stroke-width="2"/><rect x="380" y="60" width="90" height="160" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/><text x="425" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#6a1b9a">5 Radiateurs</text><line x1="344" y1="90" x2="380" y2="120" stroke="#2b6cb0" stroke-width="2"/></svg>';
+NÈ™[™\Ø[Ê
+NÈJNÂˆØİ[Y[™Ù][[Y[RY
+	ØØ[Ë\Ø]™IÊK˜Y]™[\İ[™\Š	ØÛXÚÉËØ]™T›Ú™Xİ
+NÂˆØİ[Y[™Ù][[Y[RY
+	ØØ[Ë\™\Ù]	ÊK˜Y]™[\İ[™\Š	ØÛXÚÉË™\Ù]Ø[ÊNÂ‚ˆØ[Ñ[Ë™[™\™ÚYK˜Y]™[\İ[™\Š	ØÚ[™ÙIË[˜İ[Ûˆ
 
-  var SVG_ECLATEE = '<svg viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sch\u00e9ma \u00e9clat\u00e9"><rect x="20" y="20" width="80" height="50" rx="10" fill="#d8e9fa" stroke="#2b6cb0" stroke-width="2"/><text x="60" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">1 Groupe</text><rect x="130" y="80" width="70" height="40" rx="8" fill="#fff6e5" stroke="#7a4a12" stroke-width="2"/><text x="165" y="105" text-anchor="middle" font-size="11" font-weight="700" fill="#7a4a12">2 Compresseur</text><rect x="210" y="120" width="100" height="16" rx="8" fill="#9a2c1f"/><text x="260" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">5 Liaisons</text><rect x="360" y="50" width="70" height="150" rx="16" fill="#ffffff" stroke="#2b6cb0" stroke-width="2"/><text x="395" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">6 Ballon</text><rect x="375" y="75" width="40" height="20" rx="4" fill="#d8e9fa" stroke="#2b6cb0"/><text x="395" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">7</text><text x="395" y="115" text-anchor="middle" font-size="10" fill="#3d5a76">Circulateur</text><circle cx="470" cy="80" r="18" fill="#fff6e5" stroke="#7a4a12" stroke-width="2"/><text x="470" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4a12">9</text><text x="470" y="112" text-anchor="middle" font-size="10" fill="#3d5a76">Vase</text><rect x="360" y="225" width="70" height="35" rx="6" fill="#ffffff" stroke="#2b6cb0" stroke-width="2"/><text x="395" y="247" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">8 Thermostat</text></svg>';
+HÂˆ˜\ˆHHS‘T‘ÒQTÆØØ[Ñ[Ë™[™\™ÚYK˜[YWNÂˆYˆ
+JHØ[Ñ[Ëœš^[™\™ÚYK˜[YHHKœš^ÂˆJNÂˆ[˜İ[ÛˆÙÙÛPZY\Ê
+HÂˆ˜\ˆÜ˜\HØİ[Y[™Ù][[Y[RY
+	ØØ[Ë\™]™[\Ë]Ü˜\	ÊNÂˆYˆ
+Ü˜\
+HÜ˜\šY[ˆHJØ[Ñ[Ë˜ZY\È	‰ˆØ[Ñ[Ë˜ZY\Ë˜ÚXÚÙY
+NÂˆ™[™\Ø[Ê
+NÂˆBˆYˆ
+Ø[Ñ[Ë˜ZY\ÊHØ[Ñ[Ë˜ZY\Ë˜Y]™[\İ[™\Š	ØÚ[™ÙIËÙÙÛPZY\ÊNÂˆYˆ
+Ø[Ñ[Ëœ™]™[\ÊHØ[Ñ[Ëœ™]™[\Ë˜Y]™[\İ[™\Š	ØÚ[™ÙIË™[™\Ø[ÊNÂˆÙÙÛPZY\Ê
+NÂ‚ˆ˜\ˆÛÛ\\™PˆHØİ[Y[™Ù][[Y[RY
+	ØØ[ËXÛÛ\\™IÊNÂˆYˆ
+ÛÛ\\™PŠHÛÛ\\™P‹˜Y]™[\İ[™\Š	ØÛXÚÉË™[™\ÛÛ\\š\ÛÛŠNÂ‚ˆËÈOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOBˆËÈUSQT‚ˆËÈOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOBˆ˜\ˆPUT’QSHÂˆÈYˆ	ÛLIËX™[ˆ	ÑÜ›İ\H^LN\šY]\ˆ
+Û\HLLÚ[]\ˆY\0êYHLLHZ\ÜØ[˜ÙHØ[İ[LNYIÈKˆÈYˆ	ÛL‰ËX™[ˆ	Ğ˜[Ûˆ[\ÛˆHLLLŒ	ÈKˆÈYˆ	ÛLÉËX™[ˆ	Õ˜\ÙHLNY^[œÚ[Û‰ÈKˆÈYˆ	ÛM	ËX™[ˆ	Ñš[™HLL[Z\È]\™Ù]\œÈ]]ÛX]\]Y\ÉÈKˆÈYˆ	ÛMIËX™[ˆ	ÓXZ\ÛÛœÈœšYÛÜšYš\pêY\È
+^X]^İZ]œ™IÈKˆÈYˆ	ÛM‰ËX™[ˆ	Ò\ÛÛ][Ûˆ\È^X]^
+\›XY›^
+IÈKˆÈYˆ	ÛMÉËX™[ˆ	ĞÚ\˜İ[]]\ˆ
+Û\HHÚ]Y™˜YÙJIÈKˆÈYˆ	ÛN	ËX™[ˆ	Õ\›[Üİ]È—LNYİ[][Û‰ÈKˆÈYˆ	ÛNIËX™[ˆ	Õ˜[›™\ÈLL\ÛÛ[Y[]X[›ÛqL]™IÈKˆÈYˆ	ÛLL	ËX™[ˆ	Ôİ\ÜÈ]š^][ÛœÈ]\˜[\ÉÈBˆNÂ‚ˆ˜\ˆTÑTÈHÂˆÈ[NˆK]™Nˆ	Ô—LNX\˜][Û‰Ë\ØÎˆ	Õ°àğª\šYšY\ˆHY]H	Ú[œİ[][Û‹0àğª[[Y[][ÛˆLN[Xİš\]YH]0àğª[˜XİX][Ûˆ\ÈÛÛ™[œØ]Ë‰ÈKˆÈ[Nˆ‹]™Nˆ	Ñš^][ÛˆHÜ›İ\IË\ØÎˆ	ÔÜÙ\ˆHÜ›İ\H^0êY\šY]\ˆİ\ˆİ\ÜÈİX›\ËLL\İ[˜ÙH\È›Ú\Ú[œË‰ÈKˆÈ[NˆË]™Nˆ	Ô˜XØÛÜ™[Y[Y˜][\]YIË\ØÎˆ	Ô™[Y\ˆHÜ›İ\H]H˜[Ûˆ[\Ûˆ]™XÈ\ÈXZ\ÛÛœÈİZ]œ™H\ÛÛLNY\ÉÈKˆÈ[Nˆ]™Nˆ	Ô˜XØÛÜ™[Y[LN[Xİš\]YIË\ØÎˆ	Ğ×LL˜›\ˆÙ[ÛˆHØÚLN[XHH˜XœšXØ[\Ú[˜İ]\ˆLNYpêIÈKˆÈ[NˆK]™Nˆ	ÓZ\ÙH[ˆÙ\šXÙIË\ØÎˆ	Ô\™Ù\‹Y]™HÛİ\È[œÚ[Û‹—LN\šYšY\ˆ\È™\ÜÚ[ÛœÈ]\È[\0àğª\]\™\ÉÈKˆÈ[Nˆ‹]™Nˆ	ĞÛÛ—LHš[˜[	Ë\ØÎˆ	Õ\İ\ˆHÚ]Y™˜YÙH]LMÙX]HÚ]YK—LNYÛ\ˆHÛİ\˜™HHÚ]Y™™IÈBˆNÂ‚ˆ˜\ˆÕ‘×Ó“Ô“PSH	Ïİ™ÈšY]Ğ›ŞHŒLˆ[œÏHš‹ËİİİËÌË›Ü™ËÌŒÜİ™Èˆ›ÛOHš[YÈˆ\šXK[X™[H”ØÚLN[XH›Ü›X[™XİHˆOHˆÚYHŒLŒˆZYÚHŒˆHŒLˆˆš[HˆÙNY˜Hˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒLˆOHÍHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLÈˆ›Û]ÙZYÚHÌˆš[HˆÌLÍXHŒHÜ›İ\Oİ^™XİHˆOHŒLŒˆÚYHŒLŒˆZYÚHŒˆHŒLˆˆš[HˆÙNY˜Hˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒLˆOHŒMMHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLÈˆ›Û]ÙZYÚHÌˆš[HˆÌLÍXHŒˆ˜[Ûİ^[™HOHŒLˆLOHŒLˆHŒLˆLHŒLŒˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒLˆOHŒLMHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆš[HˆÌÙXMÍˆ“XZ\ÛÛİ^™XİHŒŒˆOHˆÚYHˆZYÚHˆHˆš[HˆÙ™™™MHˆİ›ÚÙOHˆÍØMLLˆˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒˆOHŒLHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÍØMLLˆŒÈÚ\˜İ[]]\İ^[™HOHŒMŒˆLOHŒMLˆHŒŒˆLHŒLˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹ÏÚ\˜ÛHŞHŒÌŒˆŞOHLˆHŒˆš[HˆÙNYNHˆİ›ÚÙOHˆÌ™MÙÌˆˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒÌŒˆOHMHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÌ™MÙÌˆ\›[Üİ]İ^[™HOHŒˆLOHŒLˆHŒMˆˆLHLˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹Ï™XİHŒÎˆOHŒˆÚYHLˆZYÚHŒMŒˆHŒLˆˆš[HˆÙŒÙMYHˆİ›ÚÙOHˆÍ˜LXXHˆİ›ÚÙK]ÚYHŒˆ‹Ï^HHˆOHŒMHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÍ˜LXXHH˜YX]]\œÏİ^[™HOHŒÍˆLOHLˆHŒÎˆLHŒLŒˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹ÏÜİ™Ï‰ÎÂ‚ˆ˜\ˆÕ‘×ÑPÓUQHH	Ïİ™ÈšY]Ğ›ŞHŒLŒÌˆ[œÏHš‹ËİİİËÌË›Ü™ËÌŒÜİ™Èˆ›ÛOHš[YÈˆ\šXK[X™[H”ØÚLN[XHLNXÛ]LNH™XİHŒŒˆOHŒŒˆÚYHˆZYÚHLˆHŒLˆš[HˆÙNY˜Hˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒˆOHLˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÌLÍXHŒHÜ›İ\Oİ^™XİHŒLÌˆOHˆÚYHÌˆZYÚHˆHˆš[HˆÙ™™™™MHˆİ›ÚÙOHˆÍØMLLˆˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒMHˆOHŒLHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLHˆ›Û]ÙZYÚHÌˆš[HˆÍØMLLˆŒˆÛÛ\™\ÜÙ]\İ^™XİHŒŒLˆOHŒLŒˆÚYHŒLˆZYÚHŒMˆˆHˆš[HˆÎXL˜ÌYˆ‹Ï^HŒŒˆOHŒLÌˆˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÙ™™™™™ˆHXZ\ÛÛœÏİ^™XİHŒÍŒˆOHLˆÚYHÌˆZYÚHŒMLˆHŒMˆˆš[HˆÙ™™™™™ˆˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒÎMHˆOHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÌLÍXHˆ˜[Ûİ^™XİHŒÍÍHˆOHÍHˆÚYHˆZYÚHŒŒˆHˆš[HˆÙNY˜Hˆİ›ÚÙOHˆÌ˜˜ØŒ‹Ï^HŒÎMHˆOHLˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÌLÍXHÏİ^^HŒÎMHˆOHŒLMHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆš[HˆÌÙXMÍˆÚ\˜İ[]]\İ^Ú\˜ÛHŞHÌˆŞOHˆHŒNˆš[HˆÙ™™™MHˆİ›ÚÙOHˆÍØMLLˆˆİ›ÚÙK]ÚYHŒˆ‹Ï^HÌˆOHHˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÍØMLLˆOİ^^HÌˆOHŒLLˆˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆš[HˆÌÙXMÍˆ•˜\ÙOİ^™XİHŒÍŒˆOHŒŒHˆÚYHÌˆZYÚHŒÍHˆHˆˆš[HˆÙ™™™™™ˆˆİ›ÚÙOHˆÌ˜˜ØŒˆİ›ÚÙK]ÚYHŒˆ‹Ï^HŒÎMHˆOHŒÈˆ^X[˜ÚÜH›ZYHˆ›Û\Ú^™OHŒLˆˆ›Û]ÙZYÚHÌˆš[HˆÌLÍXH\›[Üİ]İ^Üİ™Ï‰ÎÂ‚ˆ[˜İ[Ûˆ™[™\‘XYÜ˜[\Ê
+HÂˆ˜\ˆˆHØİ[Y[™Ù][[Y[RY
+	ÙXYÜ˜[K[›Ü›X[	ÊNÂˆ˜\ˆHHØİ[Y[™Ù][[Y[RY
+	ÙXYÜ˜[KYXÛ]YIÊNÂˆYˆ
+ŠH‹š[›™\’SHÕ‘×Ó“Ô“PSÂˆYˆ
+JHKš[›™\’SHÕ‘×ÑPÓUQNÂˆB‚ˆ[˜İ[Ûˆ[š]
 
-  function renderDiagrams() {
-    var n = document.getElementById('diagram-normal');
-    var e = document.getElementById('diagram-eclatee');
-    if (n) n.innerHTML = SVG_NORMAL;
-    if (e) e.innerHTML = SVG_ECLATEE;
-  }
+HÂˆÚİÕšY]Ê
+NÂˆ™[™\Ø[Ê
+NÂˆ™[™\”›Ú™XİÊ
+NÂˆ™[™\“X]\šY[
 
-  function init() {
-    showView();
-    renderCalc();
-    renderProjects();
-    renderMateriel();
-    renderAtelier();
-    renderDiagrams();
+NÂˆ™[™\][Y\Š
+NÂˆ™[™\‘XYÜ˜[\Ê
+NÂ‚ˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë™XYÜ˜[K]X‰ÊK™›Ü‘XXÚ
+[˜İ[Ûˆ
+ŠHÂˆ‹˜Y]™[\İ[™\Š	ØÛXÚÉË[˜İ[Ûˆ
 
-    document.querySelectorAll('.diagram-tab').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var view = btn.getAttribute('data-view');
-        document.querySelectorAll('.diagram-tab').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-        var n = document.getElementById('diagram-normal');
-        var e = document.getElementById('diagram-eclatee');
-        if (n) n.hidden = view !== 'normal';
-        if (e) e.hidden = view !== 'eclatee';
-      });
-    });
+HÂˆ˜\ˆšY]ÈH‹™Ù]]šX]J	Ù]K]šY]ÉÊNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë™XYÜ˜[K]X‰ÊK™›Ü‘XXÚ
+[˜İ[Ûˆ
+ŠHÈ‹˜Û\ÜÓ\İÙÙÛJ	Ú\ËXXİ]™IËˆOOHŠNÈJNÂˆ˜\ˆˆHØİ[Y[™Ù][[Y[RY
+	ÙXYÜ˜[K[›Ü›X[	ÊNÂˆ˜\ˆHHØİ[Y[™Ù][[Y[RY
+	ÙXYÜ˜[KYXÛ]YIÊNÂˆYˆ
+ŠH‹šY[ˆHšY]ÈOOH	Û›Ü›X[	ÎÂˆYˆ
+JHKšY[ˆHšY]ÈOOH	ÙXÛ]YIÎÂˆJNÂˆJNÂ‚ˆYˆ
+	ÜÙ\šXÙUÛÜšÙ\‰È[ˆ˜]šYØ]ÜŠHÂˆÚ[™İË˜Y]™[\İ[™\Š	ÛØY	Ë[˜İ[Ûˆ
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () { /* hors ligne indisponible, l'appli marche quand m\u00eame */ });
-      });
-    }
-  }
+HÂˆ˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹œ™YÚ\İ\Š	ÜİËšœÉÊK˜Ø]Ú
+[˜İ[Ûˆ
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
+HÈÊˆÜœÈYÛ™H[™\ÜÛšX›K	Ø\HX\˜ÚH]X[™WLLYH
+‹ÈJNÂˆJNÂˆBˆB‚ˆYˆ
+Øİ[Y[œ™XYTİ]HOOH	ÛØY[™ÉÊHÂˆØİ[Y[˜Y]™[\İ[™\Š	ÑÓPÛÛ[ØYY	Ë[š]
+NÂˆH[ÙHÂˆ[š]
+
+NÂˆBŸJJ
+N
