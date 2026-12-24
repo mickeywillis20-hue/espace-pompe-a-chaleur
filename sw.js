@@ -44,7 +44,8 @@ self.addEventListener('fetch', (event) => {
             .split('renderDIagrams').join('renderDiagrams')
             .split("addEventListener('DOMContentLoaded', err)").join("addEventListener('DOMContentLoaded', init)")
             .split("} else {\n    init();\n  }").join("} else {\n    try { init(); } catch (e) { console.error('INITERR', e && e.stack ? e.stack : e); }\n  }")
-            .split('.natch(').join('.catch(');
+            .split('.natch(').join('.catch(')
+            .split("RES.power.textContent = \u2014';").join("RES.power.textContent = '\\u2014';")
           const patchedResponse = new Response(patched, {
             status: response.status,
             statusText: response.statusText,
