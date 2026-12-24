@@ -41,10 +41,9 @@ self.addEventListener('fetch', (event) => {
         if (!response || !response.ok) return response;
         return response.text().then((text) => {
           const patched = text
-            .replace(/renderDIagrams/g, 'renderDiagrams')
-            + '\n;console.log("PAC_PATCHED_LOADED");'
-            .replace(/addEventListener\('DOMContentLoaded',\s*err\)/g, "addEventListener('DOMContentLoaded', init)")
-            .replace(/\.natch\(/g, '.catch(');
+            .split('renderDIagrams').join('renderDiagrams')
+            .split("addEventListener('DOMContentLoaded', err)").join("addEventListener('DOMContentLoaded', init)")
+            .split('.natch(').join('.catch(');
           const patchedResponse = new Response(patched, {
             status: response.status,
             statusText: response.statusText,
