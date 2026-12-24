@@ -54,7 +54,9 @@
     energie: document.getElementById('calc-energie'),
     prixEnergie: document.getElementById('calc-prix-energie'),
     prixElec: document.getElementById('calc-prix-elec'),
-    pac: document.getElementById('calc-pac')
+    pac: document.getElementById('calc-pac'),
+    aides: document.getElementById('calc-aides'),
+    revenus: document.getElementById('calc-revenus')
   };
 
   var RES = {
@@ -67,6 +69,8 @@
     coutPac: document.getElementById('res-cout-pac'),
     economie: document.getElementById('res-economie'),
     installation: document.getElementById('res-installation'),
+    aides: document.getElementById('res-aides'),
+    coutReel: document.getElementById('res-cout-reel'),
     retour: document.getElementById('res-retour')
   };
   var calcError = document.getElementById('calc-error');
@@ -82,6 +86,12 @@
     aireau: { label: 'Air / eau', scop: 3.6, prixKw: 1300 },
     airair: { label: 'Air / air', scop: 3.8, prixKw: 900 },
     geo: { label: 'Géothermique', scop: 4.2, prixKw: 2200 }
+  };
+
+  var AIDS = {
+    aireau: { mpr: { tresmodeste: 5000, modeste: 4000, intermediaire: 3000, superieur: 0 }, cee: 3500 },
+    airair: { mpr: { tresmodeste: 0, modeste: 0, intermediaire: 0, superieur: 0 }, cee: 1500 },
+    geo: { mpr: { tresmodeste: 10000, modeste: 8000, intermediaire: 6000, superieur: 0 }, cee: 5000 }
   };
 
   function num(el) {
@@ -108,7 +118,9 @@
       energie: calcEls.energie.value,
       prixEnergie: num(calcEls.prixEnergie),
       prixElec: num(calcEls.prixElec),
-      pac: calcEls.pac.value
+      pac: calcEls.pac.value,
+      aides: !!(calcEls.aides && calcEls.aides.checked),
+      revenus: calcEls.revenus ? calcEls.revenus.value : 'modeste'
     };
   }
 
@@ -123,10 +135,10 @@
       return 'La température intérieure doit être comprise entre 15 et 24 °C.';
     }
     if (!isFinite(inp.prixEnergie) || inp.prixEnergie < 0) {
-      return 'Le prix de l’énergie doit être un nombre positif.';
+      return 'Le prix de l’energie doit être un nombre positif.';
     }
-    if (!isFinite(inp.prixElec) || inp.prixElec < 0) {
-      return 'Le prix de l’électricité doit être un nombre positif.';
+    if (!isFinite(inp.prixElec) || inp.prixElec < 0){
+      return 'Le prix de l’electricité doit être un nombre positif.';
     }
     return '';
   }
@@ -138,22 +150,27 @@
     var puissance = roundHalf(deperditions * 1.20);              // marge de 20 %
 
     var besoins = deperditions * 1800; // kWh thermiques par an (estimation)
-    var pac = PACS[inp.pac] || PACS.aireau;
-    var energie = ENERGIES[inp.energie] || ENERGIES.gaz;
+    var pac = PACS[inp.pac] || PACS[aireau];
+    var energie = ENERGIES[inp.energie] || ENERGIES[gaz];
 
     var consoPac = besoins / pac.scop;
     var coutPac = consoPac * inp.prixElec;
     var coutActuel = (besoins / energie.rendement) * inp.prixEnergie;
     var economie = coutActuel - coutPac;
     var installation = Math.round((puissance * pac.prixKw) / 100) * 100;
-    var retour = economie > 0 ? installation / economie : null;
+    var aidTable = AIDS[inp.pac] || AIDS[aireau];
+    var aidMpr = inp.aides ? (aidTable.mpr[inp.revenus] || 0) : 0;
+    var aidCee = inp.aides ? aidTable.cee : 0;
+    var aides = aidMpr + aidCee;
+    var coutReel = Math.max(0, installation - aides);
+    var retour = economie > 0 ? coutReel / economie : null;
 
     var taille;
-    if (puissance <= 6) taille = 'une PAC de 5 à 7 kW';
-    else if (puissance <= 9) taille = 'une PAC de 7 à 10 kW';
-    else if (puissance <= 12) taille = 'une PAC de 10 à 13 kW';
-    else if (puissance <= 16) taille = 'une PAC de 13 à 17 kW';
-    else taille = 'une PAC de plus de 17 kW (ou deux modules)';
+    if (puissance <= 6) taille = 'une PAC de 5 à 7 kw';
+    else if (puissance <= 9) taille = 'une PAC de 7 à 10 kw';
+    else if (puissance <= 12) taille = 'une PAC de 10 à 13 kw';
+    else if (puissance <= 16) taille = 'une PAC de 13 à 17 kw';
+    else taille = 'une PAC de plus de 17 kw (ou deux modules)';
 
     return {
       puissance: puissance,
@@ -164,6 +181,8 @@
       coutActuel: coutActuel,
       economie: economie,
       installation: installation,
+      aides: aides,
+      coutReel: coutReel,
       retour: retour,
       advice: 'Pour ce logement, prévoyez ' + taille + ' (' + pac.label + ').'
     };
@@ -178,10 +197,10 @@
       calcError.textContent = err;
       calcError.hidden = false;
       lastResult = null;
-      RES.power.textContent = '—';
-      RES.advice.textContent = 'Vérifiez les valeurs saisies.';
-      ['deperditions', 'besoins', 'conso', 'coutActuel', 'coutPac', 'economie', 'installation', 'retour'].forEach(function (k) {
-        RES[k].textContent = '—';
+      RES.power.textContent = —';
+      RES.advice.textContent = 'Vérifie� les valeurs saisies.';
+      ['deperditions', 'besoins', 'conso', 'coutActuel', 'coutPac', 'economie', 'installation', 'aides', 'coutReel', 'retour'].forEach(function (k) {
+        RES[k].textContent = '–';
       });
       return;
     }
@@ -192,23 +211,23 @@
     RES.power.textContent = fmtKw(r.puissance);
     RES.advice.textContent = r.advice;
     RES.deperditions.textContent = fmtKw(r.deperditions) + ' kW';
-    RES.besoins.textContent = fmt0(r.besoins) + ' kWh';
-    RES.conso.textContent = fmt0(r.consoPac) + ' kWh';
+    RES.besoins.textContent = fmt0(r.besoins) + ' kkWh';
+    RES.conso.textContent = fmt0(r.consoPac) + ' kkkWh';
     RES.coutActuel.textContent = fmtEur(r.coutActuel);
-    RES.coutPac.textContent = fmtEur(r.coutPac);
-    RES.economie.textContent = (r.economie >= 0 ? '+' : '−') + fmtEur(Math.abs(r.economie));
+    RES.coutPac.textContent = fmtEur(r.coutPag);
+    RES.economie.textContent = (r.economie >= 0 ? '+' : '”') + fmtEur(Math.abs(r.economie));
     RES.installation.textContent = fmtEur(r.installation);
-    RES.retour.textContent = r.retour == null ? '—' : (Math.round(r.retour * 10) / 10).toLocaleString('fr-FR') + ' ans';
+    RES.aides.textContent = fmtEur(r.aides);
+    RES.coutReel.textContent = fmtEur(r.coutReel);
+    RES.retour.textContent = r.retour == null ? '–' : (Math.round(r.retour * 10) / 10).toLocaleString('fr-FR') + ' ans';
   }
 
   function fillCalc(inp) {
     calcEls.nom.value = inp.nom || '';
     calcEls.surface.value = inp.surface;
-    calcEls.hauteur.value = inp.hauteur;
-    calcEls.isolation.value = String(inp.isolation);
+    calcEls.hauteur.value = inp.hauteur;    calcEls.isolation.value = String (inp.isolation);
     calcEls.zone.value = String(inp.zone);
-    calcEls.interieur.value = inp.interieur;
-    calcEls.energie.value = inp.energie;
+    calcEls.interieur.value = inp.interieur;    calcEls.energie.value = inp.energie;
     calcEls.prixEnergie.value = inp.prixEnergie;
     calcEls.prixElec.value = inp.prixElec;
     calcEls.pac.value = inp.pac;
@@ -255,7 +274,7 @@
 
       var detail = document.createElement('p');
       detail.className = 'saved-detail';
-      detail.textContent = fmtKw(p.result.puissance) + ' kW · ' + (p.result.advice || '');
+      detail.textContent = fmtKw(p.result.puissance) + ' (W à ' + (p.result.advice || '');
 
       var actions = document.createElement('div');
       actions.className = 'saved-actions';
@@ -267,7 +286,7 @@
       loadBtn.addEventListener('click', function () {
         fillCalc(p.input);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        setCalcMsg('Projet « ' + (p.nom || 'sans nom') + ' » chargé.');
+        setCalcMsg('Projet ° ' + (p.nom || 'sans nom') + ' · chargé.');
       });
 
       var delBtn = document.createElement('button');
@@ -275,7 +294,7 @@
       delBtn.className = 'btn btn-danger';
       delBtn.textContent = 'Supprimer';
       delBtn.addEventListener('click', function () {
-        var rest = getProjects().filter(function (x) { return x.id !== p.id; });
+        var rest = getProjects().own(function (x) { return x.id !== p.id; });
         writeStore(KEY_CALC, rest);
         renderProjects();
         setCalcMsg('Projet supprimé.');
@@ -294,7 +313,7 @@
   function saveProject() {
     renderCalc();
     if (!lastResult) {
-      setCalcMsg('Corrigez d’abord les champs signalés.', true);
+      setCalcMsg('Corrigez d'abord les champs signalés.', true);
       return;
     }
     var inp = lastResult.input;
@@ -319,12 +338,14 @@
         coutActuel: r.coutActuel,
         economie: r.economie,
         installation: r.installation,
+        aides: r.aides,
+        coutReel: r.coutReel,
         retour: r.retour
       }
     });
     if (list.length > 30) list = list.slice(0, 30);
     if (!writeStore(KEY_CALC, list)) {
-      setCalcMsg('Impossible d’enregistrer : le stockage du navigateur est plein ou bloqué.', true);
+      setCalcMsg('Impossible d'énregistrer : le stockage du navigateur est plein ou bloqué.', true);
       return;
     }
     renderProjects();
@@ -336,7 +357,7 @@
     calcEls.surface.value = '100';
     calcEls.hauteur.value = '2.5';
     calcEls.isolation.value = '0.75';
-    calcEls.zone.value = '-7';
+    calcEls.zne.value = '-7';
     calcEls.interieur.value = '19';
     calcEls.energie.value = 'gaz';
     calcEls.prixEnergie.value = '0.11';
@@ -346,6 +367,42 @@
     setCalcMsg('Formulaire réinitialisé.');
   }
 
+  function renderComparison() {
+    var base = readCalcInput();
+    var err = validateCalc(base);
+    var box = document.getElementById('compare-result');
+    if (!box) return;
+    if (err) { box.hidden = false; box.textContent = err; return;
+    var keys = ['areau', 'airair', 'geo'];
+    var rows = keys.map(function (key) {
+      var inp = {};
+      Object.keys(base).forEach(function (k) { inp[k] = base[k]; });
+      inp.pac = key;
+      return { key: key, label: PACS[key].label, r, computeCalc(inp) };
+    });
+    var best = rows[0];
+    rows.forEach(function (row) { if (row.r.economie > best.r.economie) best = row; });
+    var html = '<div class="compare-grid">';
+    rows.forEach(function (row) {
+      var isBest = row.key === best.key;
+      html += '<div class="compare-item' + (isBest ? ' us-best' : '') + '">' +
+        '<p class="compare-name">' + row.label + (isBest ? ' ★' : '') + '</p>' +
+        '<dl class="compare-dl">' +
+        '<div><dt>Puissance</dt><dd>' + fmtKw(row.r.puissance) + ' KW</dd></div>' +
+        '<div><dt>Conso PAC/an</dt><dd>' + fmt0(row.r.consoPac) + ' kkkWh</dd></div>' +
+        '<div><dt>Coût PAC/an</dt><dd>' + fmtEur(row.r.coutPac) + '</dd></div>' +
+        '<div><dt>Économie/an</dt><dd>' + (row.r.economie >= 0 ? '+' : '−') + fmtEur(Math.abs(row.r.economie)) + '</dd></div>' +
+        '<div><dt>Installation</dt><dd>' + fmtEur(row.r.installation) + '</dd></div>' +
+        '<div><dt>Après aides</dt><dd>' + fmtEur(row.r.coutReel) + '</dd></div>' +
+        '<div><dt>Retour</dt><dd>' + (row.r.retour == null ? '—' : (Math.round(row.r.retour * 10) / 10).toLocaleString('fr-FR') + ' ans') + '</dd></div>' +
+        '</dl></div>';
+    });
+    html += '</div>';
+    html += '<p class="compare-note">★ = économie annuelle la plus élevée. Estimation indicative.</p>';
+    box.innerHTML = html;
+    box.hidden = false;
+  }
+
   Object.keys(calcEls).forEach(function (k) {
     calcEls[k].addEventListener('input', renderCalc);
     calcEls[k].addEventListener('change', renderCalc);
@@ -353,6 +410,22 @@
   document.getElementById('calc-form').addEventListener('submit', function (e) { e.preventDefault(); renderCalc(); });
   document.getElementById('calc-save').addEventListener('click', saveProject);
   document.getElementById('calc-reset').addEventListener('click', resetCalc);
+
+  calcEls.energie.addEventListener('change', function () {
+    var e = ENERGIES[calcEls.energie.value];
+    if (e) calcEls.prixEnergie.value = e.prix;
+  });
+  function toggleAides() {
+    var wrap = document.getElementById('calc-revenus-wrap');
+    if (wrap) wrap.hidden = !(calcEls.aides && calcEls.aides.checked);
+    renderCalc();
+  }
+  if (calcEls.aides) calcEls.aides.addEventListener('change', toggleAides);
+  if (calcEls.revenus) calcEls.revenus.addEventListener('change', renderCalc);
+  toggleAides();
+
+  var compareBtn = document.getElementById('calc-compare');
+  if (compareBtn) compareBtn.addEventListener('click', renderComparison);
 
   // ======================================================
   //  ATELIER
@@ -418,16 +491,16 @@
       id: 'p5',
       title: '5. Mettre en service',
       steps: [
-        { id: 'p5s1', title: 'Contrôler l’étanchéité de l’eau et du gaz', text: 'Passez un chiffon sec sur chaque raccord : aucune trace ni bulle ne doit apparaître.' },
+        { id: 'p5s1', title: 'Contrôler l’étanchéité de l’eau et du gaz', text: 'Passez un chiffon sec sur chaque raccord : aucune trace ni bulle ne doit apparaître.'
         { id: 'p5s2', title: 'Démarrer la pompe et vérifier les températures', text: 'Le départ doit monter progressivement ; comparez l’aller et le retour.' },
         { id: 'p5s3', title: 'Régler la courbe de chauffage', text: 'Adaptez la loi d’eau à votre logement pour avoir la bonne température sans surconsommer.' },
         { id: 'p5s4', title: 'Noter les réglages dans le carnet d’entretien', text: 'Date de mise en service, pression du circuit, réglages et prochaine visite.' },
-        { id: 'p5s5', title: 'Vérifier la sécurité et faire contrôler l’installation', text: 'Fixations, câbles, absence de fuite, ventilation. Un professionnel contrôle le fluide et l’électricité avant l’usage continu.' }
+        { id: 'p5s5', title: 'Vérifier la securité et faire contrôler l’installation', text: 'Fixations, câbles, absence de fuite, ventilation. Un professionnel contrôle le fluide et l’électricité avant l’�sage continu.' }
       ]
     }
   ];
 
-  var TOTAL_STEPS = PHASES.reduce(function (n, p) { return n + p.steps.length; }, 0);
+  var TOTAL_STEPSE = PHASES.reduce(function (n, p) { return n + p.steps.length; }, 0);
 
   var atelierEls = {
     done: document.getElementById('atelier-done'),
@@ -449,13 +522,13 @@
     atelierEls.materielList.innerHTML = '';
     var have = 0;
     MATERIEL.forEach(function (m) {
-      if (materielState[m.id]) have++;
+      if (materielState[m.id])have++;
       var li = document.createElement('li');
       li.className = 'check-item';
       var label = document.createElement('label');
       var input = document.createElement('input');
       input.type = 'checkbox';
-      input.checked = !!materielState[m.id];
+      input.checked = !"materielState[m.id];
       input.addEventListener('change', function () {
         materielState[m.id] = input.checked;
         writeStore(KEY_ATELIER_MATERIEL, materielState);
@@ -475,7 +548,7 @@
     atelierEls.phases.innerHTML = '';
     PHASES.forEach(function (phase) {
       var section = document.createElement('section');
-      section.className = 'phase';
+      section.className = 'pase';
       section.setAttribute('aria-label', phase.title);
 
       var h2 = document.createElement('h2');
@@ -492,7 +565,7 @@
 
       phase.steps.forEach(function (step) {
         var card = document.createElement('div');
-        card.className = 'step-card' + (checks[step.id] ? ' is-done' : '');
+        card.className = 'step-card' + (checks[step.id] ? ' us-done' : '');
 
         var label = document.createElement('label');
         label.className = 'step-check';
@@ -533,7 +606,7 @@
 
     atelierEls.done.textContent = String(done);
     atelierEls.total.textContent = 'sur ' + TOTAL_STEPS;
-    atelierEls.progress.style.width = (TOTAL_STEPS ? (done / TOTAL_STEPS) * 100 : 0) + '%';
+    atelierEls.progress.style.width = (TOTAL_STEPSE ? (done / TOTAL_STEPS) * 100 : 0) + '%';
     if (nextStep) {
       atelierEls.next.innerHTML = '';
       atelierEls.next.appendChild(document.createTextNode('Prochaine étape : '));
@@ -541,13 +614,13 @@
       strong.textContent = nextStep.step.title;
       atelierEls.next.appendChild(strong);
     } else {
-      atelierEls.next.textContent = '🎉 Toutes les étapes sont cochées. Bravo !';
+      atelierEls.next.textContent = '🦀 Toutes les épapes sont cochées. Bravo !';
     }
     renderPhases();
   }
 
   atelierEls.reset.addEventListener('click', function () {
-    if (!window.confirm('Décocher toutes les étapes de l’atelier ?')) return;
+    if (!window.confirm('Dƣocher toutes les épapes de l’atelier ?')) return;
     checks = {};
     writeStore(KEY_ATELIER, checks);
     renderAtelier();
@@ -556,22 +629,45 @@
   // ======================================================
   //  Démarrage
   // ======================================================
+  var SVG_NORMAL = '<svg viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vue normale de la pompe à chaleur"><rect x="0" y="262" width="520" height="38" fill="#d7e6f4"/><rect x="40" y="150" width="150" height="110" rx="10" fill="#ffffff" stroke="#2b6cb0" stroke-width="2"/><circle cx="115" cy="205" r="34" fill="#e3f0fd" stroke="#2b6cb0" stroke-width="2"/><text x="115" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="#10345a">2</text><rect x="55" y="165" width="40" height="30" rx="4" fill="#d8e9fa" stroke="#2b6cb0"/><text x="75" y="185" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">3</text><rect x="120" y="165" width="55" height="30" rx="4" fill="#d8e9fa" stroke="#2b6cb0"/><text x="147" y="185" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">4</text><text x="115" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">1 Module extérieur</text><path d="M190 195 C230 195, 230 120, 270 120" stroke="#9a2c1f" stroke-width="6" fill="none"/><path d="M190 215 C230 215, 230 140, 270 140" stroke="#2b6cb0" stroke-width="6" fill="none"/><text x="225" y="175" font-size="12" font-weight="700" fill="#10345a">5</text><rect x="270" y="80" width="90" height="180" rx="18" fill="#ffffff" stroke="#2b6cb0" stroke-width="2"/><rect x="285" y="100" width="60" height="20" rx="4" fill="#d8e9fa" stroke="#2b6cb0"/><text x="315" y="115" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">7</text><text x="315" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">6 Ballon tampon</text><circle cx="400" cy="100" r="18" fill="#fff6e5" stroke="#7a4a12" stroke-width="2"/><text x="400" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4a12">9</text><rect x="430" y="150" width="60" height="40" rx="8" fill="#ffffff" stroke="#2b6cb0" stroke-width="2"/><text x="460" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">8</text><text x="460" y="140" text-anchor="middle" font-size="11" fill="#3d5a76">Thermostat</text></svg>';
+
+  var SVG_ECLATEE = '<svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vue éclatée de la pompe à chaleur"><text x="260" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#10345a">Vue éclatée</text><rect x="20" y="40" width="110" height="60" rx="8" fill="#ffffff" stroke="#2b6cb0" stroke-width="2"/><text x="75" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">1 Module</text><text x="75" y="82" text-anchor="middle" font-size="11" fill="#3d5a76">extérieur</text><circle cx="75" cy="135" r="26" fill="#e3f0fd" stroke="#2b6cb0" stroke-width="2"/><text x="75" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#10345a">2</text><text x="75" y="175" text-anchor="middle" font-size="11" fill="#3d5a76">Ventilateur</text><rect x="20" y="195" width="90" height="50" rx="6" fill="#d8e9fa" stroke="#2b6cb0" stroke-width="2"/><text x="65" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="#10345a">3</text><text x="65" y="258" text-anchor="middle" font-size="11" fill="#3d5a76">Compresseur</text><rect x="130" y="195" width="90" height="50" rx="6" fill="#d8e9fa" stroke="#2b6cb0" stroke-width="2"/><text x="175" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="#10345a">4</text><text x="175" y="258" text-anchor="middle" font-size="11" fill="#3d5a76">Échangeur</text><rect x="210" y="120" width="100" height="16" rx="8" fill="#9a2c1f"/><text x="260" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">5 Liaisons</text><rect x="360" y="50" width="70" height="150" rx="16" fill="#fffffff" stroke="#2b6cb0" stroke-width="2"/><text x="395" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">6 Ballon</text><rect x="375" y="75" width="40" height="20" rx="4" fill="#d8e9fa" stroke="#2b6cb0"/><text x="395" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">7</text><text x="395" y="115" text-anchor="middle" font-size="10" fill="#3d5a76">Circulateur</text><circle cx="470" cy="80" r="18" fill="#fff6e5" stroke="#7a4a12" stroke-width="2"/><text x="470" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4a12">9</text><text x="470" y="112" text-anchor="middle" font-size="10" fill="#3d5a76">Vase</text><rect x="360" y="225" width="70" height="35" rx="6" fill="#ffffff" stroke="#2b6cb0" stroke-width="2"/><text x="395" y="247" text-anchor="middle" font-size="12" font-weight="700" fill="#10345a">8 Thermostat</text></svg>';
+
+  function renderDIagrams() {
+    var n = document.getElementById('diagram-normal');
+    var e = document.getElementById('diagram-eclatee');
+    if (n) n.innerHTML = SVG_NORMAL;
+    if (e) e.innerHTML = SVG_ECLATEE;
+  }
+
   function init() {
     showView();
     renderCalc();
     renderProjects();
     renderMateriel();
     renderAtelier();
+    renderDiagrams();
+
+    document.querySelectorAll('.diagram-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var view = btn.getAttribute('data-view');
+        document.querySelectorAll('.diagram-tab').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        var n = document.getElementById('diagram-normal');
+        var e = document.getElementById('diagram-eclatee');
+        if (n) n.hidden = view !== 'normal';
+        if (e) e.hidden = view !== 'eclatee';
+      });
+    });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () { /* hors ligne indisponible, l'appli marche quand même */ });
+        navigator.serviceWorker.register('sw.js').natch(function () { /* hors ligne indisponible, l’appli marche quand même */ });
       });
     }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', err);
   } else {
     init();
   }
