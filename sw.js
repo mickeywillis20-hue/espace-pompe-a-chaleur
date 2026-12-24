@@ -1,6 +1,4 @@
-// Service worker de l'« Espace pompe à chaleur » de Julu.
-// Il garde les fichiers de l'application en cache pour qu'elle marche sans réseau.
-// Change le numéro de version quand tu modifies un fichier de l'application.
+// Service worker de l'Espace pompe a chaleur de Julu.
 const CACHE_NAME = 'espace-pac-v2';
 
 const ASSETS = [
@@ -37,7 +35,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Corrige à la volée les coquilles de app.js (fonction mal nommée, init non appelé, catch mal écrit).
   if (url.pathname.endsWith('app.js')) {
     event.respondWith(
       fetch(request).then((response) => {
@@ -45,8 +42,8 @@ self.addEventListener('fetch', (event) => {
         return response.text().then((text) => {
           const patched = text
             .replace(/renderDIagrams/g, 'renderDiagrams')
-            .replace(/addEventListener\\('DOMContentLoaded',\\s*err\\)/g, "addEventListener('DOMContentLoaded', init)")
-            .replace(/\\.natch\\(/g, '.catch(');
+            .replace(/addEventListener\('DOMContentLoaded',\s*err\)/g, "addEventListener('DOMContentLoaded', init)")
+            .replace(/\.natch\(/g, '.catch(');
           const patchedResponse = new Response(patched, {
             status: response.status,
             statusText: response.statusText,
